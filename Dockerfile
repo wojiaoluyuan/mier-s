@@ -1,15 +1,17 @@
-FROM alpine:latest
+FROM debian:bookworm-slim
 
 WORKDIR /app
 
-# 1. 安装基础依赖与 glibc 兼容库
-RUN apk add --no-cache ca-certificates tzdata gcompat
+# 安装必要的系统证书与基础工具
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates tzdata && \
+    rm -rf /var/lib/apt/lists/*
 
-# 2. 复制二进制文件和配置文件
+# 复制你提交到仓库里的 mita 和 config.json
 COPY mita /app/mita
 COPY config.json /app/config.json
 
 RUN chmod +x /app/mita
 
-# 3. 先应用配置，然后直接启动服务（使用 mita start 或前台运行）
-CMD ["sh", "-c", "/app/mita apply config /app/config.json && /app/mita start --foreground"]
+# 先应用配置，然后启动后台服务并挂起，防止容器退出
+CMD ["sh", "-c", "/app/mita apply config /app/config.json && /app/mita start && tail -f /dev/null"]
