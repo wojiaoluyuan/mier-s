@@ -9,6 +9,10 @@ RUN curl -LSO https://github.com/enfein/mieru/releases/download/v3.34.1/mita_3.3
     && mv mita /usr/local/bin/mita \
     && chmod +x /usr/local/bin/mita
 
+RUN mkdir -p /var/run/mita
+
 COPY app/server_config.json /app/server_config.json
 
-CMD ["sh", "-c", "mita apply config /app/server_config.json && mita start && tail -f /dev/null"]
+RUN mita apply config /app/server_config.json
+
+CMD ["mita", "run"]
