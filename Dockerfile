@@ -13,4 +13,4 @@ RUN mkdir -p /var/run/mita
 
 COPY app/server_config.json /app/server_config.json
 
-CMD ["sh", "-c", "mita apply config /app/server_config.json && mita start && tail -f /dev/null"]
+CMD ["sh", "-c", "mita help"]
