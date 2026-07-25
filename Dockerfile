@@ -1,26 +1,20 @@
-FROM ubuntu:22.04
 
-# 安装 curl 和安装 .deb 所需的依赖
-RUN apt-get update && apt-get install -y \
-    curl \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
+# 克隆 mieru 官方源码并编译
+RUN apk add --no-cache git && \
+    git clone https://github.com/enfein/mieru.git . && \
+    go build -o mita ./cmd/mita
 
-# 指定版本号
-ENV MIERU_VERSION=3.34.1
+FROM alpine:latest
 
-# 下载 .deb 包并用 dpkg 安装
-RUN curl -fSsLO "https://mirror.ghproxy.com/https://github.com/enfein/mieru/releases/download/v${MIERU_VERSION}/mita_${MIERU_VERSION}_amd64.deb" && \
-    dpkg -i "mita_${MIERU_VERSION}_amd64.deb" && \
-    rm "mita_${MIERU_VERSION}_amd64.deb"
+RUN apk add --no-cache ca-certificates tzdata jq
+WORKDIR /app
 
-# 复制你的配置文件
-COPY server_config.json /app/server_config.json
+COPY --from=builder /app/mita /app/mita
 
-# 暴露 10000 端口
-EXPOSE 10000
+EXPOSE 8080
 
-# 启动服务
-CMD ["mita", "run", "--config", "/app/server_config.json"]
+# 启动脚本：将环境变量动态写入 config.json，然后启动 mita
+CMD ["sh", "-c", "jq -n --arg user \"$MIERU_USER\" --arg pass \"$MIERU_PASS\" '{users: [{name: $user, password: $pass}], portBindings: [{port: 8080, transport: \"TCP\"}]}' > /app/config.json && /app/mita apply config /app/config.json"]
