@@ -14,7 +14,7 @@ WORKDIR /app
 
 COPY --from=builder /app/mita /app/mita
 
-EXPOSE 8080
-
-# 启动脚本：将环境变量动态写入 config.json，然后启动 mita
-CMD ["sh", "-c", "jq -n --arg user \"$MIERU_USER\" --arg pass \"$MIERU_PASS\" '{users: [{name: $user, password: $pass}], portBindings: [{port: 8080, transport: \"TCP\"}]}' > /app/config.json && /app/mita apply config /app/config.json"]
+# 启动脚本：
+# 1. 自动使用环境变量 $PORT（若无则默认 8080）
+# 2. 在 portBindings 中同时生成 TCP 和 UDP 监听配置
+CMD ["sh", "-c", "PORT=${PORT:-8080} && jq -n --arg user \"$MIERU_USER\" --arg pass \"$MIERU_PASS\" --argjson port \"$PORT\" '{users: [{name: $user, password: $pass}], portBindings: [{port: $port, protocol: \"TCP\"}, {port: $port, protocol: \"UDP\"}]}' > /app/config.json && /app/mita apply config /app/config.json"]
