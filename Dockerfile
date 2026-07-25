@@ -2,12 +2,14 @@ FROM alpine:latest
 
 WORKDIR /app
 
-# 安装 jq (生成配置) 以及 gcompat (解决 glibc/musl 运行库兼容问题)
-RUN apk add --no-cache jq ca-certificates tzdata gcompat
+# 1. 安装 glibc 兼容库，防止 Alpine 报 ELF 找不到错误
+RUN apk add --no-cache ca-certificates tzdata gcompat
 
-# 将上传到 GitHub 仓库根目录的 mita 复制进容器
+# 2. 复制二进制文件和配置文件
 COPY mita /app/mita
+COPY config.json /app/config.json
+
 RUN chmod +x /app/mita
 
-# 动态生成配置并启动
-CMD ["sh", "-c", "PORT=${PORT:-8000} && jq -n --arg user \"$MIERU_USER\" --arg pass \"$MIERU_PASS\" --argjson port \"$PORT\" '{users: [{name: $user, password: $pass}], portBindings: [{port: $port, protocol: \"TCP\"}, {port: $port, protocol: \"UDP\"}]}' > /app/config.json && /app/mita apply config /app/config.json"]
+# 3. 直接读取 config.json 启动
+CMD ["/app/mita", "apply", "config", "/app/config.json"]
