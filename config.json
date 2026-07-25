@@ -1,0 +1,20 @@
+{
+  "portBindings": [
+    {
+      "port": 8000,
+      "protocol": "TCP"
+    },
+    {
+      "port": 8000,
+      "protocol": "UDP"
+    }
+  ],
+  "users": [
+    {
+      "name": "33e31302-8ecd-4ee5-9003-50e9648ca99c",
+      "password": "Q7vN2xL9pK4mZr8T"
+    }
+  ],
+  "loggingLevel": "INFO",
+  "mtu": 1400
+}
